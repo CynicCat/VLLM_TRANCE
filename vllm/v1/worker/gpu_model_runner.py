@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
+import os
 import gc
 import time
 import weakref
@@ -51,6 +52,8 @@ from vllm.v1.worker.lora_model_runner_mixin import LoRAModelRunnerMixin
 
 from .utils import (gather_mm_placeholders, sanity_check_mm_encoder_outputs,
                     scatter_mm_placeholders)
+
+from vllm.expert_tracer import expert_tracer
 
 if TYPE_CHECKING:
     import xgrammar as xgr
@@ -1341,6 +1344,10 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         # Clear KVConnector state after all KVs are generated.
         if has_kv_transfer_group():
             get_kv_transfer_group().clear_connector_metadata()
+        
+        phase = "prefill" if len(scheduler_output.scheduled_new_reqs) > 0 else "decode"
+        path = os.path.expanduser("~/TraceGen_test1/trace/deepseek-moe-16b/deepseek-moe-16b_1k_distill_1.json")
+        expert_tracer.dump(path, phase)
 
         return ModelRunnerOutput(
             req_ids=self.input_batch.req_ids,
